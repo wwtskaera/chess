@@ -1,4 +1,4 @@
-import express, { Request, Response, Application, NextFunction } from 'express';
+import express, { Application } from 'express';
 const app: Application = express();
 const PORT = process.env.PORT || 5000;
 
@@ -24,11 +24,15 @@ interface query {
 import WebSocket from 'ws';
 
 import http from 'http';
-const server = http.createServer(app);
+http.createServer(app);
+
+interface SocketWithUid extends WebSocket {
+	uid: string;
+}
 
 const wss = new WebSocket.Server({ host: 'localhost', port: 8080 });
 
-wss.on('connection', function (socket: WebSocket & { uid: string }, request) {
+wss.on('connection', function (socket: SocketWithUid) {
 	console.log('connected...');
 
 	socket.uid = uuid();
@@ -60,7 +64,7 @@ wss.on('connection', function (socket: WebSocket & { uid: string }, request) {
 					type: 'Error',
 					message: 'Player 2 disconnected',
 				};
-				if ((client as any).uid === targetID) {
+				if ((client as SocketWithUid).uid === targetID) {
 					client.send(JSON.stringify(start));
 				}
 			});
