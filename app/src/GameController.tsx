@@ -7,6 +7,7 @@ import { Play } from './Play';
 import { StyledLoader, StyledButton } from './shared/Styles';
 import { StyledRetry } from './shared/Components';
 import Alert from './Alert';
+import { WS_URL } from './config';
 
 const StyledLoader1 = styled(StyledLoader)`
 	color: white;
@@ -51,7 +52,7 @@ const GameController = () => {
 
 	useEffect(() => {
 		setStatus({ page: -1 });
-		const socket = new WebSocket('ws://localhost:8080');
+		const socket = new WebSocket(WS_URL);
 
 		socket.onclose = () => {
 			setStatus({ page: -2 });

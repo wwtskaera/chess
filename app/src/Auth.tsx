@@ -3,6 +3,7 @@ import { BiLoaderAlt } from 'react-icons/bi';
 import styled, { keyframes } from 'styled-components';
 import Alert from './Alert';
 import { StyledButton, StyledLoader } from './shared/Styles';
+import { API_BASE_URL } from './config';
 
 export const UserContext = React.createContext<{ username: string }>({ username: '&007' });
 
@@ -27,7 +28,7 @@ const UserForm: (props: toUserForm) => JSX.Element = ({ redirect, className, use
 	const [load, setLoad] = useState<number>(0);
 
 	const checkUser: () => Promise<boolean> = async () => {
-		let resp = await fetch('http://localhost:5000/api/auth/is-valid', {
+		let resp = await fetch(`${API_BASE_URL}/api/auth/is-valid`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -41,7 +42,7 @@ const UserForm: (props: toUserForm) => JSX.Element = ({ redirect, className, use
 	};
 
 	const makeUser: () => Promise<boolean | string> = async () => {
-		let resp = await fetch('http://localhost:5000/api/auth/make-user', {
+		let resp = await fetch(`${API_BASE_URL}/api/auth/make-user`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -175,7 +176,7 @@ const Auth: (props: toAuth) => JSX.Element = ({ children }) => {
 
 	useEffect(() => {
 		(async () => {
-			let resp = await fetch('http://localhost:5000/api/auth/get-user', {
+			let resp = await fetch(`${API_BASE_URL}/api/auth/get-user`, {
 				method: 'GET',
 				credentials: 'include',
 			});

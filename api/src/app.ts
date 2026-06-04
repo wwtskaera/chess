@@ -1,9 +1,10 @@
 import express, { Request, Response, Application, NextFunction } from 'express';
-const app: Application = express();
-const PORT = process.env.PORT || 5000;
 
 //env
 require('dotenv').config();
+
+const app: Application = express();
+const PORT = process.env.PORT || 5000;
 
 //uuid
 import { v4 as uuid } from 'uuid';
@@ -26,7 +27,10 @@ import WebSocket from 'ws';
 import http from 'http';
 const server = http.createServer(app);
 
-const wss = new WebSocket.Server({ host: 'localhost', port: 8080 });
+const WS_HOST = process.env.WS_HOST || 'localhost';
+const WS_PORT = parseInt(process.env.WS_PORT || '8080');
+
+const wss = new WebSocket.Server({ host: WS_HOST, port: WS_PORT });
 
 wss.on('connection', function (socket: WebSocket & { uid: string }, request) {
 	console.log('connected...');
