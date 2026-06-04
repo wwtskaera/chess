@@ -10,9 +10,11 @@ interface pos {
 	loc: string;
 }
 
-type newMouseEventOnDiv = React.MouseEvent<HTMLDivElement, MouseEvent> & pos;
-
-const makeBoard = (side: 'White' | 'Black' | null): Array<Array<string>> => {
+interface toChessBoard {
+	makeMove?: (board: Array<Array<string>>) => Promise<void>;
+	side: 'White' | 'Black' | null;
+	move?: Array<Array<string>> | null;
+}
 	const initBoard: Array<Array<string>> = [];
 	make_array(8).forEach(ele => {
 		initBoard.push(make_array(8));
@@ -47,7 +49,7 @@ const makeBoard = (side: 'White' | 'Black' | null): Array<Array<string>> => {
 const check4mate = async (
 	name: string,
 	board: Array<Array<string>>,
-	setBoard: React.Dispatch<React.SetStateAction<string[][]>>,
+	setBoard: React.Dispatch<React.SetStateAction<Array<Array<string>>>>,
 	setTurn: React.Dispatch<React.SetStateAction<string>>,
 	side: 'White' | 'Black' | null
 ): Promise<boolean> => {

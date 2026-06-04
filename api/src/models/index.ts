@@ -7,7 +7,7 @@ if (process.env.MONGO_URI) {
 			useNewUrlParser: true,
 			useUnifiedTopology: true,
 		},
-		err => {
+		(err: Error | null) => {
 			if (err) {
 				console.error(err);
 			} else {

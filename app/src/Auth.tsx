@@ -32,7 +32,7 @@ const UserForm: (props: toUserForm) => JSX.Element = ({ redirect, className, use
 			headers: {
 				'Content-Type': 'application/json',
 			},
-			body: JSON.stringify({ username: (inputRef as any).current.value }),
+			body: JSON.stringify({ username: inputRef.current?.value }),
 		});
 
 		let body = await resp.json();
@@ -46,7 +46,7 @@ const UserForm: (props: toUserForm) => JSX.Element = ({ redirect, className, use
 			headers: {
 				'Content-Type': 'application/json',
 			},
-			body: JSON.stringify({ username: (inputRef as any).current.value }),
+			body: JSON.stringify({ username: inputRef.current?.value }),
 			credentials: 'include',
 		});
 
@@ -83,7 +83,7 @@ const UserForm: (props: toUserForm) => JSX.Element = ({ redirect, className, use
 			setErr({ timer: 5, title: 'An internal server error occurred, please try again later.' });
 			setLoad(0);
 		} else {
-			userRef.current = (inputRef as any).current.value;
+			userRef.current = inputRef.current?.value ?? null;
 			redirect(2);
 		}
 	};

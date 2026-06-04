@@ -83,7 +83,7 @@ const StyledWrapper = styled('div')`
 `;
 
 export const Play: (props: toPlay) => JSX.Element | null = ({ time, move, roomCode, side, socketRef }) => {
-	const [turn, _] = useState<'White' | 'Black' | null>(side);
+	const [turn] = useState<'White' | 'Black' | null>(side);
 	const [curTurn, setCurTurn] = useState<'W' | 'B'>('W');
 	// const [resetBoard, setResetBoard] = useState<boolean>(false);
 	// const [start, setStart] = useState<boolean>(false);

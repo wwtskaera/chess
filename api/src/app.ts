@@ -13,7 +13,7 @@ import './models';
 import roomModel from './models/room';
 
 //sockets
-interface query {
+interface Query {
 	type: 'Create' | 'Join' | 'Play' | 'Error' | 'Move';
 	time?: string;
 	code?: string;
@@ -28,23 +28,27 @@ const server = http.createServer(app);
 
 const wss = new WebSocket.Server({ host: 'localhost', port: 8080 });
 
-wss.on('connection', function (socket: WebSocket & { uid: string }, request) {
+interface SocketWithUID extends WebSocket {
+	uid: string;
+}
+
+wss.on('connection', function (socket: SocketWithUID, request) {
 	console.log('connected...');
 
 	socket.uid = uuid();
 
-	socket.on('close', async function () {
+	socket.on('close', async function (): Promise<void> {
 		console.log('disconnected...', socket.uid);
 		try {
 			let room = await Promise.all([roomModel.find({ user1: socket.uid }), roomModel.find({ user2: socket.uid })]);
 			console.log(room);
 			let targetID: string | null = null,
 				roomID: string | null = null;
-			if (room[0][0]) {
+			if (room[0] && room[0][0]) {
 				//user1 disconnected send message to user2
 				targetID = room[0][0].user2;
 				roomID = room[0][0].rid;
-			} else if (room[1][0]) {
+			} else if (room[1] && room[1][0]) {
 				//user2 disconnected send message to user1
 				targetID = room[1][0].user1;
 				roomID = room[1][0].rid;
@@ -55,45 +59,45 @@ wss.on('connection', function (socket: WebSocket & { uid: string }, request) {
 
 			await roomModel.findOneAndDelete({ rid: roomID });
 
-			wss.clients.forEach(client => {
-				let start: query = {
+			wss.clients.forEach((client) => {
+				let start: Query = {
 					type: 'Error',
 					message: 'Player 2 disconnected',
 				};
-				if ((client as any).uid === targetID) {
+				if ((client as SocketWithUID).uid === targetID) {
 					client.send(JSON.stringify(start));
 				}
 			});
 		} catch (err) {
-			let resp: query = {
+			let resp: Query = {
 				type: 'Error',
 				message: 'An Error Occurred',
 			};
 			socket.send(JSON.stringify(resp));
 		}
 	});
-	socket.on('message', async function (message) {
+	socket.on('message', async function (message: WebSocket.Data): Promise<void> {
 		console.log('message recieved');
 		try {
-			const query: query = JSON.parse(message as string);
+			const query: Query = JSON.parse(message as string);
 			if (query.type === 'Create') {
 				let rid = 1000 + Math.floor(Math.random() * 8999);
 				let tempRoom = new roomModel({ rid, time: query.time, user1: socket.uid, side: query.message });
 				await tempRoom.save();
-				let resp: query = {
+				let resp: Query = {
 					type: 'Create',
 					message: rid.toString(),
 				};
 				socket.send(JSON.stringify(resp));
 			} else if (query.type === 'Join') {
 				const rooms = await roomModel.find({ rid: query.code });
-				if (rooms) {
+				if (rooms && rooms.length > 0) {
 					console.log(rooms);
-					let resp: query = {
+					let resp: Query = {
 						type: 'Join',
 						message: 'true',
 					};
-					let [room] = rooms;
+					let room = rooms[0];
 					if (room.user2.length > 0) {
 						resp.type = 'Error';
 						resp.message = 'Room Full';
@@ -102,19 +106,19 @@ wss.on('connection', function (socket: WebSocket & { uid: string }, request) {
 						room.user2 = socket.uid;
 						await room.save();
 						console.log(wss.clients);
-						wss.clients.forEach(val => {
-							console.log((val as any).uid);
-							let start: query = {
+						wss.clients.forEach((val) => {
+							console.log((val as SocketWithUID).uid);
+							let start: Query = {
 								type: 'Play',
 								message: 'Begin',
 							};
-							if ((val as any).uid === room.user1) start.message = JSON.stringify({ time: room.time, side: room.side });
+							if ((val as SocketWithUID).uid === room.user1) start.message = JSON.stringify({ time: room.time, side: room.side });
 							else start.message = JSON.stringify({ time: room.time, side: room.side === 'Black' ? 'White' : 'Black' });
 							val.send(JSON.stringify(start));
 						});
 					}
 				} else {
-					let resp: query = {
+					let resp: Query = {
 						type: 'Error',
 						message: 'Invalid Code',
 					};
@@ -122,28 +126,30 @@ wss.on('connection', function (socket: WebSocket & { uid: string }, request) {
 				}
 			} else if (query.type === 'Move') {
 				//socket.id -> find send message to other user.
-				if (!query.message) throw 'No Message Recieved';
+				if (!query.message) throw new Error('No Message Recieved');
 				let message = JSON.parse(query.message);
-				let [room] = await roomModel.find({ rid: message.roomCode });
+				const rooms = await roomModel.find({ rid: message.roomCode });
+				if (!rooms || rooms.length === 0) throw new Error('Room not found');
+				let room = rooms[0];
 				console.log(message, room, socket.uid, room.user1, room.user2);
 				let sendTo = room.user1;
 				if (room.user1 === socket.uid) sendTo = room.user2;
 				console.log('sending to:', sendTo);
 
-				let start: query = {
+				let start: Query = {
 					type: 'Move',
 					message: query.message,
 				};
 
-				wss.clients.forEach(socket => {
-					console.log((socket as any).uid);
-					if ((socket as any).uid === sendTo) {
+				wss.clients.forEach((socket) => {
+					console.log((socket as SocketWithUID).uid);
+					if ((socket as SocketWithUID).uid === sendTo) {
 						socket.send(JSON.stringify(start));
 					}
 				});
 			}
 		} catch (err) {
-			let resp: query = {
+			let resp: Query = {
 				type: 'Error',
 				message: 'An Error Occurred',
 			};
