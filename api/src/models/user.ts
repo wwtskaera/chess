@@ -1,17 +1,23 @@
-import Mongoose from 'mongoose';
+import Mongoose, { Document, Schema } from 'mongoose';
 
-const UserSchema = new Mongoose.Schema({
-	username: {
-		type: String,
-		unique: true,
-	},
-	createdAt: {
-		type: Date,
-		expires: 24 * 60 * 60,
-		default: Date.now,
-	},
+export interface IUser extends Document {
+  username: string;
+  createdAt: Date;
+}
+
+const userSchema = new Schema<IUser>({
+  username: {
+    type: String,
+    unique: true,
+    required: true,
+  },
+  createdAt: {
+    type: Date,
+    expires: 24 * 60 * 60,
+    default: Date.now,
+  },
 });
 
-const userModel = Mongoose.model('chessuser', UserSchema);
+const UserModel = Mongoose.model<IUser>('chessuser', userSchema);
 
-export default userModel;
+export default UserModel;

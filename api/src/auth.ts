@@ -1,81 +1,82 @@
-import express, { Request, Router, Response, NextFunction } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import UserModel from './models/user';
 
-//router
-const authRouter: Router = express.Router();
+const authRouter: Router = Router();
 
-//db
-import userModel from './models/user';
+authRouter.delete('/delete-user', async (req: Request, res: Response, _next: NextFunction) => {
+  try {
+    const username: string | undefined = req.cookies['uid'];
+    if (!username) {
+      res.status(400).json({ err: 'No token found' });
+      return;
+    }
 
-authRouter.delete('/delete-user', async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let user = req.cookies['uid'];
-		console.log(user, 'deleting');
-		if (!user) res.status(400).json({ err: 'No token found' });
-		else {
-			let resp = await userModel.findOneAndDelete({ username: user });
-			console.log(resp);
-			res.cookie('uid', '', {
-				httpOnly: true,
-				path: '/',
-				expires: new Date(1970, 0, 1, 0, 0),
-			});
-			res.status(200).json({ done: true });
-		}
-	} catch (err) {
-		console.log(err);
-		res.status(500).json({ err });
-	}
+    await UserModel.findOneAndDelete({ username });
+    res.cookie('uid', '', {
+      httpOnly: true,
+      path: '/',
+      expires: new Date(0),
+    });
+    res.status(200).json({ done: true });
+  } catch (err) {
+    console.error('delete-user error:', err);
+    res.status(500).json({ err: 'An internal server error occurred.' });
+  }
 });
 
-authRouter.get('/get-user', async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let user = req.cookies['uid'];
-		console.log(user);
-		if (!user) res.status(400).json({ err: 'No token found' });
-		else {
-			let resp = await userModel.findOne({ username: user });
-			console.log(resp);
-			res.status(200).json({ resp });
-		}
-	} catch (err) {
-		console.log(err);
-		res.status(500).json({ err });
-	}
+authRouter.get('/get-user', async (req: Request, res: Response, _next: NextFunction) => {
+  try {
+    const username: string | undefined = req.cookies['uid'];
+    if (!username) {
+      res.status(400).json({ err: 'No token found' });
+      return;
+    }
+
+    const user = await UserModel.findOne({ username });
+    res.status(200).json({ resp: user });
+  } catch (err) {
+    console.error('get-user error:', err);
+    res.status(500).json({ err: 'An internal server error occurred.' });
+  }
 });
 
-authRouter.post('/is-valid', async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		console.log(req.body);
-		let user = req.body.username;
-		console.log(user);
-		if (!user) res.status(400).json({ err: 'No username found' });
-		else {
-			let resp = await userModel.findOne({ username: user });
-			res.status(200);
-			if (resp) res.json({ found: true });
-			else res.json({ found: false });
-		}
-	} catch (err) {
-		console.log(err);
-		res.status(500).json({ err });
-	}
+authRouter.post('/is-valid', async (req: Request, res: Response, _next: NextFunction) => {
+  try {
+    const { username } = req.body as { username?: string };
+    if (!username) {
+      res.status(400).json({ err: 'No username provided' });
+      return;
+    }
+
+    const existing = await UserModel.findOne({ username });
+    res.status(200).json({ found: !!existing });
+  } catch (err) {
+    console.error('is-valid error:', err);
+    res.status(500).json({ err: 'An internal server error occurred.' });
+  }
 });
 
-authRouter.post('/make-user', async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let username: string = req.body.username;
-		let tempUser = new userModel({ username });
-		await tempUser.save();
-		res.cookie('uid', username, {
-			httpOnly: true,
-			path: '/',
-			maxAge: 24 * 60 * 60 * 1000,
-		});
-		res.status(200).json({ op: true });
-	} catch (err) {
-		console.log(err);
-		res.status(500).json({ err: 'An internal server error Occurred.  Please try again later.' });
-	}
+authRouter.post('/make-user', async (req: Request, res: Response, _next: NextFunction) => {
+  try {
+    const { username } = req.body as { username?: string };
+    if (!username) {
+      res.status(400).json({ err: 'No username provided' });
+      return;
+    }
+
+    const newUser = new UserModel({ username });
+    await newUser.save();
+
+    res.cookie('uid', username, {
+      httpOnly: true,
+      path: '/',
+      maxAge: 24 * 60 * 60 * 1000,
+    });
+    res.status(200).json({ op: true });
+  } catch (err) {
+    console.error('make-user error:', err);
+    res.status(500).json({ err: 'An internal server error occurred. Please try again later.' });
+  }
 });
 
 export default authRouter;
