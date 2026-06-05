@@ -116,7 +116,15 @@ const JoinController = () => {
 	}, [retry]);
 
 	const joinRoom = () => {
+		if (!code || code.trim().length === 0) {
+			setErr({ timer: 5, title: 'Please enter a room code' });
+			return;
+		}
 		if (socketRef.current) {
+			if (socketRef.current.readyState !== WebSocket.OPEN) {
+				setErr({ timer: 5, title: 'Connection lost. Please retry.' });
+				return;
+			}
 			const socket = socketRef.current;
 			let q: query = {
 				type: 'Join',

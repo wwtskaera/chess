@@ -27,33 +27,42 @@ const UserForm: (props: toUserForm) => JSX.Element = ({ redirect, className, use
 	const [load, setLoad] = useState<number>(0);
 
 	const checkUser: () => Promise<boolean> = async () => {
-		let resp = await fetch('http://localhost:5000/api/auth/is-valid', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-			},
-			body: JSON.stringify({ username: (inputRef as any).current.value }),
-		});
+		try {
+			let resp = await fetch('http://localhost:5000/api/auth/is-valid', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({ username: (inputRef as any).current.value }),
+			});
 
-		let body = await resp.json();
-		if (body.err || !body.found) return false;
-		return true;
+			if (!resp.ok) return false;
+			let body = await resp.json();
+			if (body.err || !body.found) return false;
+			return true;
+		} catch {
+			return false;
+		}
 	};
 
 	const makeUser: () => Promise<boolean | string> = async () => {
-		let resp = await fetch('http://localhost:5000/api/auth/make-user', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-			},
-			body: JSON.stringify({ username: (inputRef as any).current.value }),
-			credentials: 'include',
-		});
+		try {
+			let resp = await fetch('http://localhost:5000/api/auth/make-user', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({ username: (inputRef as any).current.value }),
+				credentials: 'include',
+			});
 
-		let body = await resp.json();
+			let body = await resp.json();
 
-		if (resp.status === 200) return true;
-		else return body.err;
+			if (resp.status === 200) return true;
+			return body.err ?? 'An unexpected error occurred.';
+		} catch {
+			return 'Could not reach the server. Please check your connection.';
+		}
 	};
 
 	const handleUserClick = async () => {
@@ -175,22 +184,36 @@ const Auth: (props: toAuth) => JSX.Element = ({ children }) => {
 
 	useEffect(() => {
 		(async () => {
-			let resp = await fetch('http://localhost:5000/api/auth/get-user', {
-				method: 'GET',
-				credentials: 'include',
-			});
+			try {
+				let resp = await fetch('http://localhost:5000/api/auth/get-user', {
+					method: 'GET',
+					credentials: 'include',
+				});
 
-			let body = await resp.json();
+				let body = await resp.json();
 
-			if (body.err) {
+				if (body.err) {
+					alertRef.current = {
+						title: 'You must Login to Play',
+						timer: 5,
+					};
+					setStatus(1);
+				} else if (body.resp) {
+					userRef.current = body.resp.username;
+					setStatus(2);
+				} else {
+					alertRef.current = {
+						title: 'You must Login to Play',
+						timer: 5,
+					};
+					setStatus(1);
+				}
+			} catch {
 				alertRef.current = {
-					title: 'You must Login to Play',
+					title: 'Could not reach the server. Please check your connection.',
 					timer: 5,
 				};
 				setStatus(1);
-			} else if (body.resp) {
-				userRef.current = body.resp.username;
-				setStatus(2);
 			}
 		})();
 	}, []);

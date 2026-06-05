@@ -10,20 +10,23 @@ authRouter.delete('/delete-user', async (req: Request, res: Response, next: Next
 	try {
 		let user = req.cookies['uid'];
 		console.log(user, 'deleting');
-		if (!user) res.status(400).json({ err: 'No token found' });
-		else {
-			let resp = await userModel.findOneAndDelete({ username: user });
-			console.log(resp);
-			res.cookie('uid', '', {
-				httpOnly: true,
-				path: '/',
-				expires: new Date(1970, 0, 1, 0, 0),
-			});
-			res.status(200).json({ done: true });
+		if (!user) {
+			return res.status(400).json({ err: 'No token found' });
 		}
+		let resp = await userModel.findOneAndDelete({ username: user });
+		if (!resp) {
+			return res.status(404).json({ err: 'User not found' });
+		}
+		console.log(resp);
+		res.cookie('uid', '', {
+			httpOnly: true,
+			path: '/',
+			expires: new Date(1970, 0, 1, 0, 0),
+		});
+		return res.status(200).json({ done: true });
 	} catch (err) {
-		console.log(err);
-		res.status(500).json({ err });
+		console.error('Error in /delete-user:', err);
+		return res.status(500).json({ err: 'An internal server error occurred. Please try again later.' });
 	}
 });
 
@@ -31,15 +34,18 @@ authRouter.get('/get-user', async (req: Request, res: Response, next: NextFuncti
 	try {
 		let user = req.cookies['uid'];
 		console.log(user);
-		if (!user) res.status(400).json({ err: 'No token found' });
-		else {
-			let resp = await userModel.findOne({ username: user });
-			console.log(resp);
-			res.status(200).json({ resp });
+		if (!user) {
+			return res.status(400).json({ err: 'No token found' });
 		}
+		let resp = await userModel.findOne({ username: user });
+		if (!resp) {
+			return res.status(404).json({ err: 'User not found' });
+		}
+		console.log(resp);
+		return res.status(200).json({ resp });
 	} catch (err) {
-		console.log(err);
-		res.status(500).json({ err });
+		console.error('Error in /get-user:', err);
+		return res.status(500).json({ err: 'An internal server error occurred. Please try again later.' });
 	}
 });
 
@@ -48,22 +54,33 @@ authRouter.post('/is-valid', async (req: Request, res: Response, next: NextFunct
 		console.log(req.body);
 		let user = req.body.username;
 		console.log(user);
-		if (!user) res.status(400).json({ err: 'No username found' });
-		else {
-			let resp = await userModel.findOne({ username: user });
-			res.status(200);
-			if (resp) res.json({ found: true });
-			else res.json({ found: false });
+		if (!user) {
+			return res.status(400).json({ err: 'No username found' });
 		}
+		if (typeof user !== 'string' || user.trim().length === 0) {
+			return res.status(400).json({ err: 'Invalid username' });
+		}
+		let resp = await userModel.findOne({ username: user });
+		return res.status(200).json({ found: !!resp });
 	} catch (err) {
-		console.log(err);
-		res.status(500).json({ err });
+		console.error('Error in /is-valid:', err);
+		return res.status(500).json({ err: 'An internal server error occurred. Please try again later.' });
 	}
 });
 
 authRouter.post('/make-user', async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let username: string = req.body.username;
+		if (!username || typeof username !== 'string' || username.trim().length === 0) {
+			return res.status(400).json({ err: 'A valid username is required.' });
+		}
+		if (username.length < 3 || username.length > 15) {
+			return res.status(400).json({ err: 'Username must be between 3 and 15 characters.' });
+		}
+		const existing = await userModel.findOne({ username });
+		if (existing) {
+			return res.status(409).json({ err: 'Username is already taken.' });
+		}
 		let tempUser = new userModel({ username });
 		await tempUser.save();
 		res.cookie('uid', username, {
@@ -71,10 +88,10 @@ authRouter.post('/make-user', async (req: Request, res: Response, next: NextFunc
 			path: '/',
 			maxAge: 24 * 60 * 60 * 1000,
 		});
-		res.status(200).json({ op: true });
+		return res.status(200).json({ op: true });
 	} catch (err) {
-		console.log(err);
-		res.status(500).json({ err: 'An internal server error Occurred.  Please try again later.' });
+		console.error('Error in /make-user:', err);
+		return res.status(500).json({ err: 'An internal server error occurred. Please try again later.' });
 	}
 });
 
