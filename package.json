@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "cd app && npm test -- --watchAll=false",
     "dev": "cd api && tsc-watch --onSuccess \"node ./dist/app.js\""
   },
   "keywords": [],
@@ -26,5 +26,12 @@
     "typescript": "^4.2.3",
     "uuid": "^8.3.2",
     "ws": "^7.4.4"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/supertest": "^7.2.0",
+    "jest": "^30.4.2",
+    "supertest": "^7.2.2",
+    "ts-jest": "^29.4.11"
   }
 }
