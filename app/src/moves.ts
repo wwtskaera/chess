@@ -1,5 +1,3 @@
-import { dir } from 'console';
-import { Duplex } from 'stream';
 import { directions } from './directions';
 
 // DIRECTIONS
