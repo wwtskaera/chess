@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "cd app && npx react-scripts test --watchAll=false",
     "dev": "cd api && tsc-watch --onSuccess \"node ./dist/app.js\""
   },
   "keywords": [],
